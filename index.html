@@ -211,6 +211,73 @@
     </form>
   </div>
 
+<!-- ============ MÀN HÌNH TIVI: mở địa chỉ ngắn → nhập mã tivi 6 số → tự chuyển sang màn hình phụ ============ -->
+<style>
+  #tvView h1 { font-size: 34px; }
+  #tvView p { font-size: 18px; }
+  #tvInput { font-size: 44px; text-align: center; letter-spacing: 10px; font-weight: 800; padding: 14px; margin: 14px 0; }
+  #tvGo { font-size: 22px; min-height: 60px; }
+</style>
+<div id="tvView" class="wrap" style="display:none">
+  <div class="card">
+    <div class="eyebrow">Màn hình phụ</div>
+    <h1>Nhập mã tivi</h1>
+    <p>Lấy mã ở trang quản lý: mục <b>Link màn hình phụ</b> → bấm <b>Tạo mã tivi</b>.</p>
+    <form id="tvForm" novalidate>
+      <input id="tvInput" type="text" inputmode="numeric" maxlength="7" autocomplete="off" aria-label="Mã tivi 6 số">
+      <button class="btn block" id="tvGo" type="submit">Mở màn hình phụ</button>
+    </form>
+    <p class="msg-err" id="tvMsg" role="alert"></p>
+    <p class="hint">Khi màn hình mã QR hiện ra, bấm nút <b>Thêm dấu trang</b> (ngôi sao) của trình duyệt để lần sau mở lại cho nhanh.</p>
+  </div>
+</div>
+<script>
+  // Không có mã QR trong địa chỉ (không có m=, v=) → đây là tivi mở địa chỉ ngắn
+  var TV_MODE = !/[?&](m|v)=/.test(location.search);
+  (function () {
+    if (!TV_MODE) return;
+    var box = document.getElementById('tvView'), main = document.querySelector('.wrap');
+    if (main && main !== box) main.style.display = 'none';
+    box.style.display = 'block';
+    document.title = 'Màn hình phụ – nhập mã tivi';
+    var form = document.getElementById('tvForm'), input = document.getElementById('tvInput');
+    var btn = document.getElementById('tvGo'), out = document.getElementById('tvMsg'), busy = false;
+    function msg(t) { out.textContent = t; }
+    function done(t) { busy = false; btn.disabled = false; btn.textContent = 'Mở màn hình phụ'; msg(t); }
+    form.onsubmit = function (e) {
+      if (e && e.preventDefault) e.preventDefault();
+      if (busy) return false;
+      var code = input.value.replace(/\D/g, '');
+      var api = String(window.API_URL || '').replace(/^\s+|\s+$/g, '');
+      if (code.length !== 6) { msg('Vui lòng nhập đủ 6 chữ số.'); return false; }
+      if (!/^https:\/\/script\.google\.com\/.+\/exec$/.test(api)) {
+        msg('Trang chưa cài xong: chưa dán link Apps Script (đuôi /exec) vào dòng API_URL trong file index.html.');
+        return false;
+      }
+      busy = true; btn.disabled = true; btn.textContent = 'Đang kiểm tra…'; msg('');
+      var x = new XMLHttpRequest();
+      x.open('POST', api, true);
+      x.setRequestHeader('Content-Type', 'text/plain;charset=utf-8');
+      x.timeout = 30000;
+      x.onreadystatechange = function () {
+        if (x.readyState !== 4) return;
+        var j = null;
+        try { j = JSON.parse(x.responseText); } catch (er) {}
+        var r = j && j.r;
+        if (r && r.ok && /^https:\/\/script\.google\.com\//.test(r.url)) {
+          btn.textContent = 'Đang mở màn hình phụ…';
+          location.replace(r.url);
+          return;
+        }
+        done(r && r.message ? r.message : (j && j.e) ? j.e : 'Không kết nối được máy chủ. Kiểm tra mạng của tivi rồi thử lại.');
+      };
+      x.send(JSON.stringify({ fn: 'tv', args: [code] }));
+      return false;
+    };
+    try { input.focus(); } catch (e) {}
+  })();
+</script>
+
 <script>
   let DATA = {};
   const $ = (id) => document.getElementById(id);
@@ -664,6 +731,7 @@
   } };
 
   function boot() {
+    if (window.TV_MODE) return; // đang ở màn hình nhập mã tivi (khối phía trên)
     $('meetingName').textContent = 'Đang mở…';
     if (!/^https:\/\/script\.google\.com\/.+\/exec$/.test(String(API_URL).trim())) {
       DATA = { ok: false, message: 'Trang chưa cài xong: chưa dán link Apps Script (đuôi /exec) vào dòng API_URL trong file index.html.' };
