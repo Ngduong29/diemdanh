@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <!-- ▼▼▼ CHỈ CẦN SỬA 1 DÒNG DƯỚI: dán link ứng dụng web Apps Script (đuôi /exec) vào giữa 2 dấu nháy đơn ▼▼▼ -->
+  <script>var API_URL = 'https://script.google.com/macros/s/AKfycbyMbqjj1Payf8xxDwF_h6R2VXiPJontIpQ2cqoCMpzUuq2cSNCgl-VRzO2Rww2UIRDI7A/exec';</script>
+  <!-- ▲▲▲ HẾT PHẦN CẦN SỬA ▲▲▲ -->
+
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Điểm danh cuộc họp</title>
+  <base target="_top">
+  <style>
+  :root {
+    --bg: #f3f5f8;
+    --card: #ffffff;
+    --text: #17202b;
+    --muted: #5d6978;
+    --border: #dbe2ea;
+    --field: #f8fafc;
+    --primary: #0a66c2;
+    --primary-ink: #ffffff;
+    --ok: #157a3a;
+    --ok-bg: #e6f5ec;
+    --err: #c0262d;
+    --err-bg: #fdebec;
+    --radius: 14px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0e1319;
+      --card: #171f29;
+      --text: #e7ecf2;
+      --muted: #9aa6b4;
+      --border: #2a3543;
+      --field: #111821;
+      --primary: #4b92f0;
+      --primary-ink: #0b1220;
+      --ok: #52c47d;
+      --ok-bg: #11291b;
+      --err: #ff7075;
+      --err-bg: #34161a;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    -webkit-text-size-adjust: 100%;
+  }
+  .wrap { max-width: 520px; margin: 0 auto; padding: 16px; }
+  .wrap.wide { max-width: 1100px; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+  .eyebrow { font-size: .8rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--primary); }
+  h1 { font-size: 1.35rem; line-height: 1.3; margin: 4px 0 0; }
+  h2 { font-size: 1.15rem; margin: 0 0 8px; }
+  .sub { color: var(--muted); margin: 6px 0 0; font-size: .95rem; }
+  label { display: block; font-weight: 600; margin: 14px 0 6px; font-size: .95rem; }
+  input {
+    width: 100%;
+    font: inherit;
+    font-size: 16px; /* tránh iPhone tự phóng to */
+    padding: 12px 14px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--field);
+    color: var(--text);
+  }
+  input:focus, select:focus { outline: 2px solid var(--primary); outline-offset: 1px; }
+  select {
+    width: 100%;
+    font: inherit;
+    font-size: 16px;
+    padding: 12px 40px 12px 14px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background-color: var(--field);
+    color: var(--text);
+    -webkit-appearance: none;
+    appearance: none;
+    background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+    background-position: calc(100% - 20px) 50%, calc(100% - 14px) 50%;
+    background-size: 6px 6px, 6px 6px;
+    background-repeat: no-repeat;
+    cursor: pointer;
+  }
+  select:invalid { color: var(--muted); }
+  select option { color: var(--text); background: var(--card); }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+    min-height: 48px; padding: 12px 20px;
+    border: 0; border-radius: 12px;
+    font: inherit; font-size: 1rem; font-weight: 700;
+    cursor: pointer; text-decoration: none;
+    background: var(--primary); color: var(--primary-ink);
+  }
+  .btn.block { width: 100%; margin-top: 20px; }
+  .btn.ghost { background: transparent; color: var(--text); border: 1px solid var(--border); }
+  .btn.danger { background: var(--err); color: #fff; }
+  .btn.small { min-height: 40px; padding: 8px 14px; font-size: .9rem; }
+  .btn:disabled { opacity: .65; cursor: progress; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .result { border-radius: var(--radius); padding: 20px; margin-bottom: 16px; border: 2px solid; }
+  .result.ok { background: var(--ok-bg); border-color: var(--ok); }
+  .result.err { background: var(--err-bg); border-color: var(--err); }
+  .result .big { font-size: 1.3rem; font-weight: 800; margin: 0 0 6px; display: flex; align-items: center; gap: 10px; }
+  .result.ok .big { color: var(--ok); }
+  .result.err .big { color: var(--err); }
+  .result p { margin: 4px 0; }
+  .icon { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-size: 1.1rem; }
+  .result.ok .icon { background: var(--ok); }
+  .result.err .icon { background: var(--err); }
+  .hint { font-size: .88rem; color: var(--muted); margin: 12px 0 0; }
+  .msg-err { color: var(--err); font-weight: 600; margin: 10px 0 0; min-height: 1.2em; }
+  .hidden { display: none !important; }
+  .spinner {
+    width: 18px; height: 18px; border-radius: 50%;
+    border: 3px solid currentColor; border-top-color: transparent;
+    animation: spin .8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+  th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); white-space: nowrap; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .badge { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: .8rem; font-weight: 700; white-space: nowrap; }
+  .badge.ok { background: var(--ok-bg); color: var(--ok); }
+  .badge.err { background: var(--err-bg); color: var(--err); }
+  .badge.muted { background: var(--field); color: var(--muted); border: 1px solid var(--border); }
+</style>
+  <style>
+    #empId { font-size: 1.5rem; font-weight: 700; letter-spacing: .08em; text-align: center; }
+    #empId::placeholder { font-size: 1rem; font-weight: 400; letter-spacing: 0; }
+    .person { margin-top: 14px; padding: 14px 16px; border: 1px solid var(--ok); border-radius: 10px; background: var(--ok-bg); }
+    .person b { display: block; font-size: 1.25rem; line-height: 1.3; overflow-wrap: anywhere; }
+    .btn:disabled { cursor: default; }
+    .check { display: flex; align-items: center; gap: 12px; margin: 14px 0 4px; padding: 12px 14px; font-weight: 600;
+      border: 1px solid var(--border); border-radius: 10px; background: var(--field); cursor: pointer; }
+    .check input { flex: none; width: 22px; height: 22px; margin: 0; padding: 0; accent-color: var(--primary); }
+    #inApp h2 { margin: 0 0 8px; font-size: 1.25rem; color: var(--err); }
+    #inApp p { margin: 0 0 6px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <div class="eyebrow">Điểm danh cuộc họp</div>
+      <h1 id="meetingName">&nbsp;</h1>
+    </div>
+
+    <div id="result" class="result hidden" role="status" aria-live="polite">
+      <p class="big"><span class="icon" id="resIcon"></span><span id="resTitle"></span></p>
+      <p id="resMsg"></p>
+      <p id="resMeta" class="hint"></p>
+    </div>
+
+    <!-- Mở trong ứng dụng Google/Zalo/Facebook: trình duyệt ở đó không nhớ được máy → bắt chuyển sang Chrome/Safari -->
+    <div id="inApp" class="card hidden" role="alert">
+      <h2 id="inAppTitle">Hãy mở bằng Chrome để điểm danh</h2>
+      <p>Bạn đang mở trang này trong <b id="appName">một ứng dụng</b>. Ở đây không điểm danh được.</p>
+      <button type="button" class="btn block" id="openBtn">Mở bằng Chrome</button>
+      <p class="hint" id="handHint"></p>
+      <p class="hint" id="fallHint"></p>
+    </div>
+
+    <form id="form" class="card hidden" novalidate>
+      <div id="staffBox">
+        <label for="empId">Mã danh bộ</label>
+        <input id="empId" name="empId" inputmode="numeric" autocomplete="off" maxlength="30" placeholder="Nhập mã danh bộ của bạn" required>
+
+        <div aria-live="polite">
+          <p class="hint hidden" id="looking">Đang tìm…</p>
+          <div class="person hidden" id="person"><b id="pName"></b><span id="pDept"></span></div>
+        </div>
+      </div>
+
+      <label class="check hidden" id="studentWrap">
+        <input type="checkbox" id="student"> <span>Tôi là <b>học viên</b>, không có mã danh bộ</span>
+      </label>
+
+      <div id="studentBox" class="hidden">
+        <label for="sName">Họ và tên</label>
+        <input id="sName" name="name" autocomplete="name" autocapitalize="words" maxlength="100" placeholder="Ví dụ: Nguyễn Văn An">
+
+        <label for="sDept">Khoa/Phòng đang học</label>
+        <select id="sDept" name="dept">
+          <option value="">— Chọn Khoa/Phòng —</option>
+        </select>
+      </div>
+
+      <p class="msg-err" id="formErr" role="alert"></p>
+
+      <button class="btn block" id="submitBtn" type="submit" disabled>
+        <span class="spinner hidden" id="spin"></span>
+        <span id="btnText">Điểm danh</span>
+      </button>
+
+      <p class="hint hidden" id="geoHint">Khi bấm, điện thoại sẽ hỏi quyền truy cập vị trí — hãy chọn <b>Cho phép</b>.
+        Bạn cần ở trong phạm vi <b id="radius"></b> m quanh phòng họp. Vị trí chỉ dùng để tính khoảng cách, không lưu lại tọa độ.</p>
+      <p class="hint" id="ticketHint"></p>
+    </form>
+  </div>
+
+<script>
+  let DATA = {};
+  const $ = (id) => document.getElementById(id);
+  const STORE = 'diemdanh_user';
+
+  function store(key, val) {
+    try {
+      if (val === undefined) return JSON.parse(localStorage.getItem(key) || 'null');
+      localStorage.setItem(key, JSON.stringify(val));
+    } catch (e) { return null; }
+  }
+
+  // Mã nhận diện máy: lưu ở localStorage, dự phòng bằng cookie.
+  // Trả về '' nếu trình duyệt không cho lưu (máy chủ sẽ từ chối thay vì cho qua).
+  const DEV_KEY = 'diemdanh_device';
+  const DONE_KEY = 'diemdanh_done';
+  let finished = false;
+
+  function cookieGet() {
+    try {
+      const m = document.cookie.match(/(?:^|; )diemdanh_device=([\w-]+)/);
+      return m ? m[1] : null;
+    } catch (e) { return null; }
+  }
+  function cookieSet(id) {
+    try { document.cookie = DEV_KEY + '=' + id + '; Max-Age=34560000; Path=/; SameSite=None; Secure; Partitioned'; } catch (e) {}
+  }
+  function deviceId() {
+    const id = store(DEV_KEY) || cookieGet() ||
+      (window.crypto && crypto.randomUUID ? crypto.randomUUID() : 'd' + Date.now() + Math.random().toString(36).slice(2));
+    store(DEV_KEY, id);
+    cookieSet(id);
+    return (store(DEV_KEY) === id || cookieGet() === id) ? id : ''; // đọc lại để chắc chắn đã lưu được
+  }
+
+  // Kết thúc trên máy này: ẩn form, dừng đồng hồ đếm ngược
+  function finish() {
+    finished = true;
+    geoStop();
+    $('form').classList.add('hidden');
+  }
+
+  function showAlreadyDone(r) {
+    finish();
+    showResult(true, 'Máy này đã điểm danh', r.name + ' — ' + r.empId,
+      'Lúc ' + r.time + '. Mỗi máy chỉ điểm danh được cho 1 người trong một cuộc họp.');
+  }
+
+  function showResult(ok, title, msg, meta) {
+    const box = $('result');
+    box.className = 'result ' + (ok ? 'ok' : 'err');
+    $('resIcon').textContent = ok ? '✓' : '!';
+    $('resTitle').textContent = title;
+    $('resMsg').textContent = msg || '';
+    $('resMeta').textContent = meta || '';
+    box.classList.remove('hidden');
+    box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function setBusy(text) {
+    const busy = !!text;
+    $('submitBtn').disabled = busy || !ready();
+    ['empId', 'student', 'sName', 'sDept'].forEach((id) => { $(id).disabled = busy; });
+    $('spin').classList.toggle('hidden', !busy);
+    $('btnText').textContent = text || 'Điểm danh';
+  }
+
+  // Đo vị trí (GPS thường chính xác dần sau mỗi lần đo).
+  // Máy đã cho phép vị trí từ trước thì đo sẵn trong lúc điền form, nên bấm Điểm danh gần như không phải chờ.
+  const GEO_GOOD_M = 25;       // đủ chính xác thì dùng luôn
+  const GEO_MAX_WAIT = 12000;  // chờ tối đa
+  let geo = null;
+
+  function geoStart() {
+    if (geo || !navigator.geolocation) return;
+    const g = geo = { best: null, bestAt: 0, err: null, t0: Date.now(), onChange: null, id: null };
+    g.id = navigator.geolocation.watchPosition(
+      (pos) => {
+        if (!g.best || pos.coords.accuracy <= g.best.coords.accuracy || Date.now() - g.bestAt > 20000) {
+          g.best = pos;
+          g.bestAt = Date.now();
+        }
+        g.err = null;
+        if (g.onChange) g.onChange();
+      },
+      (err) => { g.err = err; if (g.onChange) g.onChange(); },
+      { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 }
+    );
+  }
+
+  function geoStop() {
+    if (geo && geo.id !== null) navigator.geolocation.clearWatch(geo.id);
+    geo = null;
+  }
+
+  function geoPrefetch() {
+    try {
+      navigator.permissions.query({ name: 'geolocation' })
+        .then((p) => { if (p.state === 'granted' && !finished) geoStart(); })
+        .catch(() => {});
+    } catch (e) { /* trình duyệt cũ: đợi bấm nút rồi mới đo */ }
+  }
+
+  function getBestPosition() {
+    return new Promise((resolve, reject) => {
+      if (!navigator.geolocation) { reject({ code: 0 }); return; }
+      if (geo && (geo.err || (geo.best && Date.now() - geo.bestAt > 60000))) geoStop(); // lỗi hoặc quá cũ → đo lại
+      geoStart();
+      const g = geo;
+      let ended = false;
+      const done = () => {
+        if (ended) return;
+        ended = true;
+        clearTimeout(timer);
+        g.onChange = null;
+        geoStop();
+        g.best ? resolve(g.best) : reject(g.err || { code: 3 });
+      };
+      const timer = setTimeout(done, Math.max(g.best ? 0 : 5000, GEO_MAX_WAIT - (Date.now() - g.t0)));
+      g.onChange = () => {
+        if ((g.best && g.best.coords.accuracy <= GEO_GOOD_M) || (g.err && g.err.code === 1)) done();
+      };
+      g.onChange();
+    });
+  }
+
+  function geoErrorText(err) {
+    switch (err && err.code) {
+      case 0: return 'Trình duyệt này không hỗ trợ định vị. Hãy mở link bằng Chrome hoặc Safari.';
+      case 1: return 'Bạn chưa cho phép truy cập vị trí. Hãy bật Định vị (GPS) và cho phép trình duyệt dùng vị trí, rồi bấm Điểm danh lại. Nếu đang mở trong Zalo/Facebook, hãy chọn "Mở bằng trình duyệt".';
+      case 2: return 'Không xác định được vị trí. Hãy bật Định vị (GPS), đứng gần cửa sổ rồi thử lại.';
+      default: return 'Lấy vị trí quá lâu. Hãy kiểm tra Định vị (GPS) đã bật chưa rồi thử lại.';
+    }
+  }
+
+  // Xóa mã của QR khỏi đường link trên thanh địa chỉ, để sao chép/chia sẻ link này cho người khác cũng không dùng được.
+  function hideToken() {
+    try {
+      const params = { page: 'checkin' };
+      if (DATA.meetingId) params.m = DATA.meetingId;
+      google.script.history.replace(null, params);
+    } catch (e) { /* không hỗ trợ thì link vẫn tự hết hạn sau ít giây */ }
+  }
+
+  // Trình duyệt nằm trong ứng dụng khác (ứng dụng Google khi quét bằng camera, Zalo, Facebook…):
+  // mỗi lần mở là như máy mới nên lọt luật "mỗi máy 1 người" → không cho điểm danh ở đó.
+  function inAppName() {
+    const ua = navigator.userAgent || '';
+    if (/\bGSA\//.test(ua)) return 'ứng dụng Google';
+    if (/Zalo/i.test(ua)) return 'Zalo';
+    if (/FBAN|FBAV|FB_IAB|FBIOS|Messenger/i.test(ua)) return 'Facebook/Messenger';
+    if (/Instagram/i.test(ua)) return 'Instagram';
+    if (/musical_ly|BytedanceWebview|TikTok/i.test(ua)) return 'TikTok';
+    if (/\bLine\//.test(ua)) return 'LINE';
+    if (/Android/i.test(ua) && /; wv\)/.test(ua)) return 'một ứng dụng'; // trình duyệt nhúng (WebView) khác trên Android
+    return '';
+  }
+
+  function isPhone() {
+    const ua = navigator.userAgent || '';
+    return /Android|iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  }
+
+  function showInApp(app) {
+    const ua = navigator.userAgent || '';
+    const ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const android = /Android/i.test(ua);
+    const self = DATA.selfUrl || (DATA.appUrl + '?page=checkin'); // selfUrl: trang trên GitHub Pages
+    const link = self + (self.indexOf('?') < 0 ? '?' : '&') + 'm=' + encodeURIComponent(DATA.meetingId) + '&v=' + encodeURIComponent(DATA.ticket);
+    const target = android ? 'intent://' + link.replace(/^https?:\/\//, '') + '#Intent;scheme=https;package=com.android.chrome;end'
+      : ios ? 'x-safari-' + link // iOS 17 trở lên
+      : link;
+    const browser = ios ? 'Safari' : 'Chrome';
+
+    $('appName').textContent = app;
+    $('inAppTitle').textContent = 'Hãy mở bằng ' + browser + ' để điểm danh';
+    $('openBtn').textContent = 'Mở bằng ' + browser;
+    $('fallHint').textContent = ios
+      ? 'Nếu bấm nút không được: dùng ứng dụng Camera của iPhone quét lại mã QR (Camera sẽ mở bằng Safari).'
+      : 'Nếu bấm nút không được: quét lại mã QR và chọn mở bằng Chrome.';
+    $('inApp').classList.remove('hidden');
+
+    // Link chỉ nằm trong bộ nhớ của trang, không hiện ra và không gắn vào nút,
+    // để không ai nhấn giữ sao chép rồi gửi cho người khác điểm danh từ xa.
+    const deadline = Date.now() + (DATA.handoffSec || 30) * 1000;
+    $('openBtn').addEventListener('click', () => {
+      if (Date.now() > deadline) return;
+      const a = document.createElement('a');
+      a.href = target;
+      a.target = (android || ios) ? '_top' : '_blank';
+      a.rel = 'noopener';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    });
+
+    const tick = setInterval(() => {
+      const left = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+      $('handHint').textContent = 'Nút này chỉ dùng được trong ' + left + ' giây nữa.';
+      if (left <= 0) {
+        clearInterval(tick);
+        $('openBtn').classList.add('hidden');
+        $('fallHint').classList.add('hidden');
+        $('handHint').textContent = 'Đã hết thời gian. Hãy quét lại mã QR đang chiếu trên màn hình và mở bằng ' + browser + '.';
+      }
+    }, 500);
+  }
+
+  function init() {
+    hideToken();
+    if (DATA.meetingName) $('meetingName').textContent = DATA.meetingName;
+    if (!DATA.ok) {
+      if (!DATA.meetingName) $('meetingName').textContent = 'Không thể điểm danh';
+      showResult(false, 'Không thể điểm danh', DATA.message);
+      return;
+    }
+
+    const app = inAppName();
+    if (app) { showInApp(app); return; }
+    // Link chuyển từ ứng dụng Google/Zalo… chỉ dùng trên điện thoại, không mở trên máy tính
+    if (DATA.handoff && !isPhone()) {
+      showResult(false, 'Không thể điểm danh', 'Link này chỉ dùng được trên điện thoại vừa quét mã QR. Vui lòng dùng điện thoại quét mã QR đang chiếu trên màn hình.');
+      return;
+    }
+
+    $('radius').textContent = DATA.radius;
+    $('geoHint').classList.toggle('hidden', !DATA.checkLocation);
+    const saved = store(STORE) || {};
+    $('empId').value = saved.student ? '' : (saved.empId || '');
+
+    // Học viên: tự điền tên, chọn khoa
+    const depts = DATA.departments || [];
+    depts.forEach((d) => $('sDept').add(new Option(d, d)));
+    $('studentWrap').classList.toggle('hidden', !depts.length);
+    if (saved.student && depts.length) {
+      $('student').checked = true;
+      $('sName').value = saved.name || '';
+      if (depts.indexOf(saved.dept) !== -1) $('sDept').value = saved.dept;
+    }
+    $('student').addEventListener('change', setMode);
+    $('sName').addEventListener('input', () => { $('formErr').textContent = ''; refreshBtn(); });
+    $('sDept').addEventListener('change', () => { $('formErr').textContent = ''; refreshBtn(); });
+    setMode();
+
+    $('empId').addEventListener('input', onEmpInput);
+    $('empId').addEventListener('change', () => lookup(2));
+    $('empId').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !person) { e.preventDefault(); lookup(2); }
+    });
+    $('form').addEventListener('submit', onSubmit);
+
+    // Máy này từng điểm danh cuộc họp này → hỏi lại máy chủ, đúng thì không hiện form nữa
+    if (store(DONE_KEY) === DATA.meetingId) {
+      google.script.run
+        .withSuccessHandler((r) => { if (r) showAlreadyDone(r); else startForm(); })
+        .withFailureHandler(startForm)
+        .getDeviceCheckin(DATA.ticket, deviceId());
+    } else {
+      startForm();
+    }
+  }
+
+  function startForm() {
+    $('form').classList.remove('hidden');
+    if (DATA.checkLocation) geoPrefetch();
+    if ($('empId').value) lookup(2); // máy đã nhớ mã từ lần trước → hiện sẵn tên
+
+    // Đếm ngược thời gian còn lại để gửi
+    const deadline = Date.now() + (DATA.expiresIn || DATA.ticketMin * 60 * 1000);
+    const tick = setInterval(() => {
+      if (finished) { clearInterval(tick); return; }
+      const left = Math.max(0, deadline - Date.now());
+      const m = Math.floor(left / 60000), s = Math.floor(left / 1000) % 60;
+      $('ticketHint').textContent = 'Thời gian còn lại để gửi: ' + m + ':' + String(s).padStart(2, '0');
+      if (left <= 0) {
+        clearInterval(tick);
+        finish();
+        showResult(false, 'Hết thời gian', 'Đã quá ' + DATA.ticketMin + ' phút kể từ lúc quét mã. Vui lòng quét lại mã QR trên màn hình.');
+      }
+    }, 500);
+  }
+
+  // Tra họ tên và khoa theo mã danh bộ
+  let person = null;    // người đang hiện trên màn hình
+  let lookingFor = '';  // mã đang chờ máy chủ trả lời
+  let lookTimer = 0;
+
+  const typedId = () => $('empId').value.replace(/\s+/g, '');
+  const isStudent = () => $('student').checked;
+  const ready = () => isStudent() ? !!($('sName').value.trim() && $('sDept').value) : !!person;
+  function refreshBtn() { $('submitBtn').disabled = !ready(); }
+
+  // Đổi giữa nhân viên (nhập mã) và học viên (điền tên, chọn khoa)
+  function setMode() {
+    const st = isStudent();
+    $('staffBox').classList.toggle('hidden', st);
+    $('studentBox').classList.toggle('hidden', !st);
+    $('formErr').textContent = '';
+    $('result').classList.add('hidden');
+    refreshBtn();
+    if (!st && !$('form').classList.contains('hidden')) lookup(2);
+  }
+
+  function showPerson(p) {
+    person = p;
+    $('pName').textContent = p ? p.name : '';
+    $('pDept').textContent = p ? p.dept + ' · Mã ' + p.empId : '';
+    $('person').classList.toggle('hidden', !p);
+    refreshBtn();
+  }
+
+  function onEmpInput() {
+    clearTimeout(lookTimer);
+    lookingFor = ''; // câu trả lời của mã cũ (nếu đến muộn) sẽ bị bỏ qua
+    showPerson(null);
+    $('looking').classList.add('hidden');
+    $('formErr').textContent = '';
+    $('result').classList.add('hidden');
+    if (typedId().length >= 4) lookTimer = setTimeout(() => lookup(2), 300);
+  }
+
+  function lookup(retries) {
+    clearTimeout(lookTimer);
+    const id = typedId();
+    if (!id || person || finished || lookingFor === id || isStudent()) return;
+    lookingFor = id;
+    $('formErr').textContent = '';
+    $('looking').classList.remove('hidden');
+    askServer(id, retries);
+  }
+
+  function askServer(id, retries) {
+    const stale = () => finished || lookingFor !== id;
+    const done = (msg) => {
+      lookingFor = '';
+      $('looking').classList.add('hidden');
+      $('formErr').textContent = msg || '';
+    };
+    google.script.run
+      .withSuccessHandler((r) => {
+        if (stale()) return;
+        done(r && r.ok ? '' : (r ? r.message : 'Lỗi không xác định.'));
+        if (r && r.ok) showPerson(r);
+        else if (r && r.rescan) { finish(); showResult(false, 'Cần quét lại mã QR', r.message); }
+      })
+      .withFailureHandler(() => {
+        if (stale()) return;
+        if (retries > 0) { setTimeout(() => { if (!stale()) askServer(id, retries - 1); }, 1000 + Math.random() * 1500); return; }
+        done('Mạng đang chậm, chưa tìm được. Vui lòng nhập lại mã danh bộ.');
+      })
+      .lookupStaff(DATA.ticket, id);
+  }
+
+  async function onSubmit(e) {
+    e.preventDefault();
+    $('formErr').textContent = '';
+    let payload;
+    if (isStudent()) {
+      const name = $('sName').value.replace(/\s+/g, ' ').trim();
+      const dept = $('sDept').value;
+      if (name.length < 2 || !dept) {
+        $('formErr').textContent = !dept ? 'Vui lòng chọn Khoa/Phòng.' : 'Vui lòng nhập họ và tên.';
+        (!dept ? $('sDept') : $('sName')).focus();
+        return;
+      }
+      store(STORE, { student: true, name, dept });
+      payload = { ticket: DATA.ticket, student: true, name, dept, deviceId: deviceId() };
+    } else {
+      if (!person) { lookup(2); return; }
+      const empId = person.empId;
+      store(STORE, { empId });
+      payload = { ticket: DATA.ticket, empId, deviceId: deviceId() };
+    }
+    if (DATA.checkLocation) {
+      setBusy('Đang lấy vị trí…');
+      try {
+        const pos = await getBestPosition();
+        payload.lat = pos.coords.latitude;
+        payload.lng = pos.coords.longitude;
+        payload.accuracy = pos.coords.accuracy;
+      } catch (err) {
+        setBusy('');
+        showResult(false, 'Chưa lấy được vị trí', geoErrorText(err));
+        return;
+      }
+    }
+
+    setBusy('Đang gửi…');
+    send(payload, 3);
+  }
+
+  // Gửi lên máy chủ; nếu đang đông người hoặc rớt mạng thì tự gửi lại vài lần.
+  function send(payload, retries) {
+    const retry = () => {
+      setBusy('Đang đông người, chờ chút…');
+      setTimeout(() => { if (!finished) send(payload, retries - 1); }, 1500 + Math.random() * 2500);
+    };
+    google.script.run
+      .withSuccessHandler((res) => {
+        if (res && res.busy && retries > 0 && !finished) { retry(); return; }
+        setBusy('');
+        if (res && res.ok) {
+          store(DONE_KEY, DATA.meetingId);
+          finish();
+          showResult(true, 'Điểm danh thành công', res.name + ' — ' + res.empId,
+            'Lúc ' + res.time + (DATA.checkLocation ? ' · cách phòng họp ' + res.distance + ' m' : ''));
+        } else {
+          if (res && res.deviceUsed) store(DONE_KEY, DATA.meetingId);
+          if (res && (res.final || res.rescan)) finish();
+          showResult(false, 'Bị từ chối', res ? res.message : 'Lỗi không xác định.');
+        }
+      })
+      .withFailureHandler((err) => {
+        if (retries > 0 && !finished) { retry(); return; }
+        setBusy('');
+        showResult(false, 'Lỗi kết nối', 'Không gửi được dữ liệu (' + (err && err.message ? err.message : err) + '). Vui lòng thử lại.');
+      })
+      .submitCheckin(payload);
+  }
+
+  // ================= CHẠY TRÊN GITHUB PAGES =================
+  // API_URL: link Apps Script, đặt ở đầu file
+
+  // Gọi máy chủ Apps Script (hàm doPost trong Code.gs)
+  function callApi(fn, args) {
+    return fetch(String(API_URL).trim(), {
+      method: 'POST', body: JSON.stringify({ fn: fn, args: args }), redirect: 'follow', cache: 'no-store',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' }
+    })
+      .then((r) => { if (!r.ok) throw new Error('máy chủ báo lỗi ' + r.status); return r.json(); })
+      .then((j) => { if (!j || j.e !== undefined) throw new Error(j ? j.e : 'Lỗi không xác định.'); return j.r; });
+  }
+  // Giả lập google.script.run để phần mã bên trên dùng chung được với trang trong Apps Script
+  const API_FN = { lookupStaff: 'lookup', submitCheckin: 'submit', getDeviceCheckin: 'device' };
+  function apiRunner(ok, fail) {
+    return new Proxy({}, {
+      get: (_, k) => k === 'withSuccessHandler' ? (f) => apiRunner(f, fail)
+        : k === 'withFailureHandler' ? (f) => apiRunner(ok, f)
+        : (...args) => { callApi(API_FN[k] || k, args).then((r) => { if (ok) ok(r); }, (e) => { if (fail) fail(e); }); }
+    });
+  }
+  window.google = { script: {
+    run: apiRunner(),
+    history: { replace: (state, params) => {
+      try {
+        const q = new URLSearchParams(params || {});
+        q.delete('page');
+        history.replaceState(null, '', location.pathname + (String(q) ? '?' + q : ''));
+      } catch (e) {}
+    } }
+  } };
+
+  function boot() {
+    $('meetingName').textContent = 'Đang mở…';
+    if (!/^https:\/\/script\.google\.com\/.+\/exec$/.test(String(API_URL).trim())) {
+      DATA = { ok: false, message: 'Trang chưa cài xong: chưa dán link Apps Script (đuôi /exec) vào dòng API_URL trong file index.html.' };
+      init();
+      return;
+    }
+    const q = new URLSearchParams(location.search);
+    const args = [q.get('m') || '', q.get('t') || '', q.get('v') || ''];
+    let tries = 0;
+    const go = () => callApi('open', args).then((d) => {
+      DATA = Object.assign({}, d, { selfUrl: location.origin + location.pathname });
+      init();
+    }, (err) => {
+      if (++tries < 3) { setTimeout(go, 1000 + Math.random() * 1500); return; }
+      DATA = { ok: false, message: 'Không kết nối được máy chủ (' + err.message + '). Kiểm tra mạng rồi quét lại mã QR.' };
+      init();
+    });
+    go();
+  }
+
+  boot();
+</script>
+</body>
+</html>
