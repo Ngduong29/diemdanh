@@ -182,6 +182,13 @@
           <p class="hint hidden" id="looking">Đang tìm…</p>
           <div class="person hidden" id="person"><b id="pName"></b><span id="pDept"></span></div>
         </div>
+
+        <div id="roomBox" class="hidden">
+          <label for="room">Phòng / vị trí làm việc</label>
+          <select id="room" name="room">
+            <option value="">— Chọn phòng / vị trí —</option>
+          </select>
+        </div>
       </div>
 
       <label class="check hidden" id="studentWrap">
@@ -340,7 +347,7 @@
   function setBusy(text) {
     const busy = !!text;
     $('submitBtn').disabled = busy || !ready();
-    ['empId', 'student', 'sName', 'sDept'].forEach((id) => { $(id).disabled = busy; });
+    ['empId', 'room', 'student', 'sName', 'sDept'].forEach((id) => { $(id).disabled = busy; });
     $('spin').classList.toggle('hidden', !busy);
     $('btnText').textContent = text || 'Điểm danh';
   }
@@ -508,6 +515,10 @@
     const saved = store(STORE) || {};
     $('empId').value = saved.student ? '' : (saved.empId || '');
 
+    // Nhân viên: chọn phòng / vị trí làm việc (danh sách trống thì không có ô này)
+    rooms().forEach((r) => $('room').add(new Option(r, r)));
+    $('room').addEventListener('change', () => { $('formErr').textContent = ''; $('result').classList.add('hidden'); refreshBtn(); });
+
     // Học viên: tự điền tên, chọn khoa
     const depts = DATA.departments || [];
     depts.forEach((d) => $('sDept').add(new Option(d, d)));
@@ -566,8 +577,9 @@
   let lookTimer = 0;
 
   const typedId = () => $('empId').value.replace(/\s+/g, '');
+  const rooms = () => DATA.rooms || [];
   const isStudent = () => $('student').checked;
-  const ready = () => isStudent() ? !!($('sName').value.trim() && $('sDept').value) : !!person;
+  const ready = () => isStudent() ? !!($('sName').value.trim() && $('sDept').value) : !!(person && (!rooms().length || $('room').value));
   function refreshBtn() { $('submitBtn').disabled = !ready(); }
 
   // Đổi giữa nhân viên (nhập mã) và học viên (điền tên, chọn khoa)
@@ -586,6 +598,8 @@
     $('pName').textContent = p ? p.name : '';
     $('pDept').textContent = p ? p.dept + ' · Mã ' + p.empId : '';
     $('person').classList.toggle('hidden', !p);
+    $('room').value = ''; // người khác thì phải chọn lại phòng
+    $('roomBox').classList.toggle('hidden', !p || !rooms().length);
     refreshBtn();
   }
 
@@ -647,9 +661,16 @@
       payload = { ticket: DATA.ticket, student: true, name, dept, deviceId: deviceId() };
     } else {
       if (!person) { lookup(2); return; }
+      const room = $('room').value;
+      if (rooms().length && !room) {
+        $('formErr').textContent = 'Vui lòng chọn phòng / vị trí làm việc.';
+        $('room').focus();
+        return;
+      }
       const empId = person.empId;
       store(STORE, { empId });
       payload = { ticket: DATA.ticket, empId, deviceId: deviceId() };
+      if (rooms().length) payload.room = room;
     }
     if (DATA.checkLocation) {
       setBusy('Đang lấy vị trí…');
@@ -683,7 +704,7 @@
           store(DONE_KEY, DATA.meetingId);
           finish();
           showResult(true, 'Điểm danh thành công', res.name + ' — ' + res.empId,
-            'Lúc ' + res.time + (DATA.checkLocation ? ' · cách phòng họp ' + res.distance + ' m' : ''));
+            (res.room ? res.room + ' · ' : '') + 'Lúc ' + res.time + (DATA.checkLocation ? ' · cách phòng họp ' + res.distance + ' m' : ''));
         } else {
           if (res && res.deviceUsed) store(DONE_KEY, DATA.meetingId);
           if (res && (res.final || res.rescan)) finish();
